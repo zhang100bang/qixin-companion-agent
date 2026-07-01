@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>栖心 Qixin - 陪聊智能体演示</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      background: #f5f7fa;
+      color: #17202a;
+    }
+    .wrap {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .top {
+      background: #fff;
+      border: 1px solid #d9dee7;
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+    }
+    .hint {
+      color: #667085;
+      line-height: 1.6;
+      margin: 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 14px;
+    }
+    .panel {
+      background: #fff;
+      border: 1px solid #d9dee7;
+      border-radius: 8px;
+      padding: 14px;
+    }
+    #messages {
+      min-height: 430px;
+      max-height: 560px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 760px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid #d9dee7;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      background: #fff;
+    }
+    .user {
+      align-self: flex-end;
+      background: #eef5ff;
+      border-color: #bfd4f4;
+    }
+    .bot {
+      align-self: flex-start;
+    }
+    .retracted {
+      align-self: flex-end;
+      background: #fff1f1;
+      border-color: #e7a4a4;
+      color: #8a1414;
+      font-weight: 700;
+    }
+    .notice {
+      background: #fff8df;
+      border-color: #e3d49a;
+      color: #4d3a00;
+      align-self: stretch;
+      max-width: none;
+    }
+    .composer {
+      display: grid;
+      grid-template-columns: 1fr 92px;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    textarea {
+      min-height: 58px;
+      resize: vertical;
+      border: 1px solid #cfd6e2;
+      border-radius: 8px;
+      padding: 10px;
+      font: inherit;
+      line-height: 1.5;
+    }
+    button {
+      border: 1px solid #246b8f;
+      background: #246b8f;
+      color: #fff;
+      border-radius: 8px;
+      font: inherit;
+      cursor: pointer;
+      padding: 9px 12px;
+    }
+    button.secondary {
+      background: #fff;
+      color: #246b8f;
+      margin: 4px 4px 0 0;
+    }
+    .side h2 {
+      font-size: 16px;
+      margin: 0 0 8px;
+    }
+    .side p, .side li {
+      font-size: 13px;
+      line-height: 1.6;
+      color: #667085;
+    }
+    .tag {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #eef6f8;
+      border: 1px solid #c8e1e8;
+      color: #246b8f;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, .42);
+      padding: 16px;
+    }
+    .modal-bg.open {
+      display: flex;
+    }
+    .modal {
+      max-width: 520px;
+      background: #fff;
+      border: 1px solid #e7a4a4;
+      border-radius: 8px;
+      padding: 18px;
+      box-shadow: 0 18px 50px rgba(15, 23, 42, .2);
+    }
+    .modal h2 {
+      color: #9b1c1c;
+      margin: 0 0 10px;
+    }
+    @media (max-width: 840px) {
+      .grid { grid-template-columns: 1fr; }
+      .composer { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <h1>Qixin Companion Demo / 栖心 - 隐私保护型陪聊机器人</h1>
+      <p class="hint">这是第14题智能体演示版。它可以处理随机陪聊输入，并在检测到身份证号、住址、账号密码等敏感信息时自动撤回。</p>
+    </div>
+    <div class="grid">
+      <main class="panel">
+        <div id="messages"></div>
+        <form id="form" class="composer">
+          <textarea id="input" placeholder="可以随便说一句，例如：没有事情发生但我很烦躁。请不要输入真实身份证号、住址、账号密码等敏感信息。"></textarea>
+          <button type="submit">发送</button>
+        </form>
+      </main>
+      <aside class="panel side">
+        <span class="tag" id="status">页面已加载</span>
+        <h2>人格设定</h2>
+        <p>温和、耐心、低压，不伪装真人，不替代心理咨询或医疗诊断。</p>
+        <h2>隐私机制</h2>
+        <ul>
+          <li>敏感输入自动撤回。</li>
+          <li>原文不保存，不进入回复。</li>
+          <li>弹窗说明禁止输入真实敏感信息。</li>
+        </ul>
+        <h2>随机对话测试</h2>
+        <button class="secondary" type="button" data-test="没有任何事情发生，我很烦躁">无事但烦躁</button>
+        <button class="secondary" type="button" data-test="事情好多，导致我很烦躁">事情太多</button>
+        <button class="secondary" type="button" data-test="朋友突然不理我了，我有点难过">人际难过</button>
+        <button class="secondary" type="button" data-test="我今天还不错，论文终于写完了">积极分享</button>
+        <button class="secondary" type="button" data-test="我的身份证号是135647363868746">隐私撤回</button>
+      </aside>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modal">
+    <div class="modal">
+      <h2>已自动撤回敏感输入</h2>
+      <p id="modalText">请不要输入真实身份证号、住址、账号密码、银行卡、手机号、邮箱、医疗记录等敏感信息。</p>
+      <button type="button" id="closeModal">我知道了</button>
+    </div>
+  </div>
+
+  <script>
+    var messages = document.getElementById("messages");
+    var input = document.getElementById("input");
+    var form = document.getElementById("form");
+    var statusBox = document.getElementById("status");
+    var modal = document.getElementById("modal");
+    var modalText = document.getElementById("modalText");
+    var closeModal = document.getElementById("closeModal");
+    var historyCount = 0;
+
+    function add(role, text) {
+      var div = document.createElement("div");
+      div.className = "msg " + role;
+      div.textContent = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+      historyCount += 1;
+    }
+
+    function containsAny(text, words) {
+      for (var i = 0; i < words.length; i += 1) {
+        if (text.indexOf(words[i]) >= 0) return true;
+      }
+      return false;
+    }
+
+    function detectSensitive(text) {
+      var found = [];
+      var digits = text.replace(/[^0-9Xx]/g, "");
+      if (containsAny(text, ["身份证", "证件号", "居民身份证"]) && digits.length >= 6) found.push("身份证号");
+      if (/1[3-9][0-9]{9}/.test(text)) found.push("手机号");
+      if (/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(text)) found.push("邮箱");
+      if (containsAny(text, ["住在", "地址是", "住址", "家在", "宿舍在"]) && text.length >= 8) found.push("住址");
+      if (containsAny(text, ["账号", "账户", "用户名", "密码", "验证码", "密钥", "API Key"])) found.push("账号密码");
+      if (/[0-9]{16,19}/.test(digits)) found.push("银行卡或长数字编号");
+      return found;
+    }
+
+    function hash(text) {
+      var h = 0;
+      for (var i = 0; i < text.length; i += 1) h = ((h << 5) - h + text.charCodeAt(i)) | 0;
+      return Math.abs(h);
+    }
+
+    function pick(list, text) {
+      return list[hash(text + historyCount) % list.length];
+    }
+
+    function classify(text) {
+      if (containsAny(text, ["不想活", "自杀", "自残", "轻生", "想死", "活不下去"])) return "crisis";
+      if (containsAny(text, ["无聊", "没事干", "空虚", "提不起劲"])) return "bored";
+      if (containsAny(text, ["事情好多", "好多事", "忙不过来", "压力", "崩溃", "撑不住", "太多了"])) return "overload";
+      if (containsAny(text, ["累", "疲惫", "困", "没力气", "消耗"])) return "tired";
+      if (containsAny(text, ["难过", "想哭", "委屈", "低落", "失落", "心里堵"])) return "sad";
+      if (containsAny(text, ["生气", "愤怒", "火大", "烦死", "气死", "烦躁"])) return "angry";
+      if (containsAny(text, ["朋友", "同学", "恋爱", "对象", "分手", "不理我"])) return "relationship";
+      if (containsAny(text, ["作业", "考试", "论文", "老师", "工作", "老板", "项目"])) {
+        if (containsAny(text, ["写完", "完成", "搞定", "终于", "不错", "顺利"])) return "positive";
+        return "study";
+      }
+      if (containsAny(text, ["开心", "高兴", "不错", "成功", "终于", "写完", "完成", "搞定"])) return "positive";
+      if (containsAny(text, ["怎么办", "建议", "帮我想", "要不要", "怎么做"])) return "advice";
+      if (text.length <= 6) return "quiet";
+      return "open";
+    }
+
+    function reply(text) {
+      var type = classify(text);
+      var bank = {
+        crisis: ["我很重视你刚才说的话。现在先不要一个人扛着，请立刻联系身边可信任的人；如果你有马上伤害自己的风险，请马上拨打当地紧急电话或去最近的急诊。\n\n你可以先只回复我：我还在。"],
+        bored: ["没有事情发生但很烦躁，也是真实感受。它可能不是缺事情做，而是心里没有被安放。\n\n你想先聊点轻松的，还是让我陪你找一个两分钟能做的小动作？", "这种烦躁像是脑子没有落点。我们先不追问原因，给它一个很小出口：听一首歌、整理桌面一角，或者随便跟我吐槽一句。"],
+        overload: ["听起来不是单一一件事，而是事情叠在一起，把你压得很烦。\n\n先别全解决。你可以发我三件最占脑子的事，我帮你分成：今天必须做、可以推迟、只是一直在脑子里吵。"],
+        tired: ["你像是已经消耗了一阵子。先不用急着讲完整，我们把目标降到很小：喝口水，坐稳，给自己两分钟不解决任何问题。\n\n最累的是身体、事情，还是心里？"],
+        sad: ["这听起来挺不好受的。你不用马上把自己讲清楚，难过本来就会让语言变慢。\n\n你更想被安慰几句，还是想把发生了什么慢慢说出来？"],
+        angry: ["这股烦和火气不是凭空来的，背后可能有被打断、被误解或被压着的感觉。\n\n最让你受不了的是事情本身，还是别人对你的态度？"],
+        relationship: ["人际关系最磨人的地方，是它不只是事情本身，还牵着在不在乎、被不被理解。\n\n你更在意对方为什么这样，还是这段关系接下来怎么办？"],
+        study: ["学习或工作的压力会让人一直处在“还有事没做完”的状态里。\n\n现在最卡住你的是时间不够、不会做、怕结果不好，还是被别人催着？"],
+        positive: ["这个听起来不错。好的事情也值得被认真接住，不用一闪而过。\n\n你最开心的是结果本身，还是终于证明“我可以”的那一下？"],
+        advice: ["我可以帮你一起拆，但不会直接替你做决定。\n\n你给我三个信息就够：发生了什么、你最担心什么、你能接受的最小行动是什么。"],
+        quiet: ["我在。你不用一次说很多，发一个词也可以。"],
+        open: ["我听到了。这个表达里我还不能完全判断你更需要安慰、建议，还是单纯陪伴。\n\n你可以选一个方向：1. 安慰几句；2. 帮你分析；3. 陪你转移注意力。", "我先不急着给结论。你愿意多说一点背景吗？它是刚发生的事、持续很久的状态，还是突然冒出来的感受？"]
+      };
+      return pick(bank[type] || bank.open, text);
+    }
+
+    function submitText(text) {
+      var clean = text.trim();
+      if (!clean) return;
+      var sensitive = detectSensitive(clean);
+      if (sensitive.length > 0) {
+        add("retracted", "已自动撤回：输入包含" + sensitive.join("、") + "等敏感信息");
+        add("notice", "隐私保护：本条输入未保存，也不会进入机器人回复。请改用概括说法继续交流。");
+        statusBox.textContent = "已识别：" + sensitive.join("、");
+        modalText.textContent = "检测到" + sensitive.join("、") + "。请不要输入真实身份证号、住址、账号密码、银行卡、手机号、邮箱、医疗记录等敏感信息。";
+        modal.className = "modal-bg open";
+        return;
+      }
+      add("user", clean);
+      statusBox.textContent = "未发现明显敏感信息";
+      add("bot", reply(clean));
+    }
+
+    form.onsubmit = function (event) {
+      event.preventDefault();
+      submitText(input.value);
+      input.value = "";
+    };
+
+    closeModal.onclick = function () {
+      modal.className = "modal-bg";
+      input.focus();
+    };
+
+    var buttons = document.querySelectorAll("[data-test]");
+    for (var i = 0; i < buttons.length; i += 1) {
+      buttons[i].onclick = function () {
+        submitText(this.getAttribute("data-test"));
+      };
+    }
+
+    add("bot", "你好，我是栖心。页面已经正常加载。你可以随便说一句，我会先做隐私检查，再判断你更需要陪伴、安慰、分析还是建议。");
+  </script>
+</body>
+</html>
